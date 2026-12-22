@@ -9,11 +9,8 @@ jobs:
 
     steps:
       - name: Clone test repo
-        run: git clone https://codeberg.org/Slowlife/Rewards.git
+        run: git clone https://codeberg.org/Slowlife/Rewards.git .
 
-      - name: Move into the dir
-        run: cd Rewards
-        
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

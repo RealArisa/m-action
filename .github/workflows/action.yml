@@ -27,7 +27,7 @@ jobs:
 
       - name: Modify config.json ⚙️
         run: |
-          cat << 'EOF' > src/config.json
+          cat << 'EOF' > config.json
           ${{ secrets.CONFIG }}
           EOF
 

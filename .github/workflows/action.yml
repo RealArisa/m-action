@@ -16,6 +16,13 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Connect runner to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
       - name: Create accounts.json from secret 📝
         run: |
           cat << 'EOF' > .env

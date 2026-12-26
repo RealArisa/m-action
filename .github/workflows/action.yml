@@ -51,14 +51,16 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: ${{ vars.TAILSCALE_IP }}
+          args: --exit-node=${{ vars.TAILSCALE_IP }}
+      
+      - name: Check egress
+        run: |
+          curl -4 --max-time 15 -sS https://api.ipify.org
 
       - name: Start the test 🖥️
         run: |
           set -e
-          sudo tailscale set --exit-node="$TAILSCALE_IP"
           trap 'sudo tailscale set --exit-node=' EXIT
           npm start > /dev/null 2>&1
         env:
           TZ: Asia/Bangkok
-          TAILSCALE_IP: ${{ vars.TAILSCALE_IP }}

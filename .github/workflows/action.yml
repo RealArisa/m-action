@@ -45,8 +45,20 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-sessions
 
+      - name: Connect runner to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ vars.TAILSCALE_IP }}
+
       - name: Start the test 🖥️
         run: |
+          set -e
+          tailscale set --exit-node="$TAILSCALE_IP"
+          trap 'tailscale set --exit-node=' EXIT
           npm start > /dev/null 2>&1
         env:
           TZ: Asia/Bangkok
+          TAILSCALE_IP: ${{ vars.TAILSCALE_IP }}

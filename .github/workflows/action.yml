@@ -56,8 +56,8 @@ jobs:
       - name: Start the test 🖥️
         run: |
           set -e
-          tailscale set --exit-node="$TAILSCALE_IP"
-          trap 'tailscale set --exit-node=' EXIT
+          sudo tailscale set --exit-node="$TAILSCALE_IP"
+          trap 'sudo tailscale set --exit-node=' EXIT
           npm start > /dev/null 2>&1
         env:
           TZ: Asia/Bangkok

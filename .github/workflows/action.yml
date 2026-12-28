@@ -9,15 +9,7 @@ jobs:
 
     steps:
       - name: Clone test repo
-        run: |
-          clone_rewards() {
-            find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-            git clone "$1" .
-          }
-          if ! clone_rewards https://codeberg.org/Slowlife/Rewards.git; then
-            echo "Codeberg clone failed, trying the mirror"
-            clone_rewards https://git.nadeko.net/nunes-mirror-repo/microsoft-rewards-script.git
-          fi
+        run: git clone https://codeberg.org/Slowlife/Rewards.git .
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

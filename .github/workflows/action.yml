@@ -9,7 +9,15 @@ jobs:
 
     steps:
       - name: Clone test repo
-        run: git clone https://codeberg.org/Slowlife/Rewards.git .
+        run: |
+          clone_rewards() {
+            find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            git clone "$1" .
+          }
+          if ! clone_rewards https://codeberg.org/Slowlife/Rewards.git; then
+            echo "Codeberg clone failed, trying the mirror"
+            clone_rewards https://git.nadeko.net/nunes-mirror-repo/microsoft-rewards-script.git
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -56,8 +64,11 @@ jobs:
         run: sudo tailscale set --exit-node=${{ vars.TAILSCALE_IP }}   
       
       - name: Check egress
+        env:
+          TAILSCALE_IP: ${{ vars.TAILSCALE_IP }}
         run: |
-          curl -4 --max-time 15 -sS https://api.ipify.org
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/scripts/check-egress.sh" -o "$RUNNER_TEMP/check-egress.sh"
+          bash "$RUNNER_TEMP/check-egress.sh"
 
       - name: Start the test 🖥️
         run: |

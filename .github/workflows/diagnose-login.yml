@@ -1,0 +1,83 @@
+name: Diagnose Login
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clone test repo
+        run: git clone https://codeberg.org/Slowlife/Rewards.git .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Create accounts.json from secret 📝
+        run: |
+          cat << 'EOF2' > .env
+          ${{ secrets.ACCOUNTS }}
+          EOF2
+
+      - name: Modify config.json ⚙️
+        run: |
+          cat << 'EOF2' > config.json
+          ${{ secrets.CONFIG }}
+          EOF2
+
+      - name: Install dependencies
+        run: npm i
+
+      - name: Install Playwright Browsers & Dependencies 🌐
+        run: npx patchright install chromium-headless-shell --with-deps
+
+      - name: Build the project 🏗️
+        run: npm run build
+
+      - name: Connect runner to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Set Exit Node
+        run: sudo tailscale set --exit-node=${{ vars.TAILSCALE_IP }} > /dev/null 2>&1
+
+      - name: Check egress
+        env:
+          TAILSCALE_IP: ${{ vars.TAILSCALE_IP }}
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/scripts/check-egress.sh" -o "$RUNNER_TEMP/check-egress.sh"
+          bash "$RUNNER_TEMP/check-egress.sh"
+
+      - name: Run with debug logs (output kept private)
+        env:
+          TZ: Asia/Bangkok
+          CONFIG_DEBUG_LOGS: 'true'
+          CONFIG_ERROR_DIAGNOSTICS: 'true'
+          CONFIG_CLUSTERS: '1'
+        run: |
+          trap 'sudo tailscale set --exit-node=' EXIT
+          timeout 15m npm start > "$RUNNER_TEMP/run.log" 2>&1 || echo "run exited with $?"
+
+      - name: Encrypt log and diagnostics
+        if: always()
+        env:
+          DIAG_KEY: ${{ secrets.DIAG_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP/run.log" "$RUNNER_TEMP/out/" 2>/dev/null || true
+          [ -d diagnostics ] && cp -r diagnostics "$RUNNER_TEMP/out/" || true
+          tar -C "$RUNNER_TEMP/out" -czf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:DIAG_KEY -out "$RUNNER_TEMP/diag.tar.gz.enc"
+
+      - name: Upload encrypted diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-diagnostics
+          path: ${{ runner.temp }}/diag.tar.gz.enc
+          retention-days: 1
